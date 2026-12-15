@@ -9,6 +9,7 @@ PUBLIC_PATHS = (
     "pyproject.toml",
     "LICENSE",
     "docs/PROTOCOL.md",
+    "docs/USAGE.md",
     SOURCE_README,
     "docs/assets",
 )

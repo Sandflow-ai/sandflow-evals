@@ -18,6 +18,15 @@
   sample per item. `--chamfer` overrides the default. `--encoders` adds the upstream Uni3D and
   image-similarity metrics.
 
+![Four official views of a 3DCodeBench armchair](assets/input-3dcodebench-official.png)
+![Four Cycles orbit views of the same armchair](assets/input-3dcodebench-orbit.png)
+
+Official views (`official`) and fixed Cycles orbit (`orbit`) of one task. The `text` track reads its
+description: *A 3D model of an upholstered armchair rendered from an elevated three-quarter perspective,
+featuring a boxy frame with two raised armrests, a cushioned seat, a slightly reclined backrest, and a
+separate matching footrest or ottoman extending from the front.* Images from
+[3DCodeBench](https://huggingface.co/datasets/YipengGao/3DCodeBench) (MIT).
+
 ## CADBench
 
 - **Sample**: 300 parts per family, drawn with seed 0 from the published labels; families with
@@ -34,6 +43,12 @@
   excluded). IoU comes from the upstream evaluator (trimesh Manifold backend); a timeout scores
   0. F-Score@2% (`f1_rigid`) scores every valid mesh, regardless of time.
 
+![CADBench grey view of a threaded clevis rod](assets/input-cadbench-singleview.png)
+![CADBench 2 x 2 grid of the same part](assets/input-cadbench-grid.png)
+
+Grey view (`singleview`) and 2 × 2 grid (`multiview`) of one part, from
+[CADBench](https://huggingface.co/datasets/DeCoDELab/CADBench).
+
 ## Sand3D-Bench
 
 - **Sample**: 600 assets drawn with seed 0 from public validation splits. The manifest
@@ -49,6 +64,9 @@
   Blender 5.0.1 exports the rest geometry to GLB; Cycles renders four 512 × 512 views (32
   samples, 50 mm camera, 30° elevation, azimuths 45°, 135°, 225°, 315°). The released inputs
   used a T4 with OptiX; rebuilds record the device and the hash of every view.
+- **Released inputs**: [`Sandflow/sand3d-bench`](https://huggingface.co/datasets/Sandflow/sand3d-bench),
+  tag `v7`, holds the T4 views, target GLBs and render receipts, one row per item. `run` reads it at a
+  pinned commit unless `--cache` is set, and checks every file against the manifest.
 - **Metrics**: execution rate and F-Score@2% (`f1_cube24`), means over all items. DINOv3 and
   SigLIP-2 render both meshes in the same clay, in the prediction's orientation and the
   target's framing, and average the four view cosines. Failures, empty exports and failed clay
@@ -67,6 +85,12 @@ the fit with the lowest symmetric Chamfer among its seeds: four yaw angles about
 for 3DCodeBench (`f1_yaw4`), the 24 cube orientations for CADBench and Sand3D-Bench (`f1_cube24`,
 named `f1_rigid` in CADBench). `f1_strict` skips ICP. A failure scores zero.
 
+## Hosts
+
+DeepSeek-V4.1-Flash at DeepInfra (fp8), Qwen models through OpenRouter, CodingDINO on our A100s
+(single-turn). Greedy vLLM outputs vary with batch composition: averages are stable, single programs are
+not.
+
 ## Statistics
 
 3DCodeBench and Sand3D-Bench report means; CADBench reports mean VSR and median IoU and
@@ -75,3 +99,12 @@ the mean (100,000 draws) or median (20,000 draws) of the differences, over 20 se
 the display name; it prints a mark only when all 20 agree. `results <benchmark>` applies the same
 aggregation to the published item-level rows of `Sandflow/sandflow-evals-results` (`--revision` picks
 the dataset tag).
+
+## Known gaps
+
+- Sand3D-Bench inputs rebuilt from the sources (`--cache`) on CPU or another GPU differ slightly from the
+  released T4 inputs (at most 0.0033 mean RGB difference per view), which can change the generated
+  programs. The default inputs, read from the dataset, are the released ones byte for byte. Scoring is
+  unchanged: clay renders run on CPU.
+- `--verify-targets` checks 71 of the 210 3DCodeBench targets byte for byte; the 139 Blender exports
+  can differ in bytes.

@@ -63,7 +63,7 @@ def test_public_run(monkeypatch, tmp_path, options, policy, status):
         revision="fixture", execution="blender", generate=generate))
     monkeypatch.setattr(sys, "argv", ["sandflow-evals", "run", "sand3d-bench", "orbit",
                                       "--model", "openrouter:qwen/qwen3.8-27b", "--output", str(tmp_path),
-                                      "--limit", "1", *options])
+                                      "--cache", str(tmp_path / "rebuild"), "--limit", "1", *options])
     cli.main()
     result = pd.read_parquet(tmp_path / "scores.parquet").iloc[0]
     assert (result.dinov3, result.status) == (0., status)

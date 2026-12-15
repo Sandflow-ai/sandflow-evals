@@ -20,12 +20,12 @@ def register_mode(benchmark, modality, loader):
     EXTRA_CASES[benchmark, modality] = loader
 
 
-def cases(benchmark, modality, cache, selected, limit, *, families=None, with_images=True):
+def cases(benchmark, modality, cache, selected, limit, *, families=None, with_images=True, hub=False):
     if (benchmark, modality) in EXTRA_CASES:
         yield from EXTRA_CASES[benchmark, modality](cache, selected, limit)
     elif benchmark == "sand3d-bench":
         from .benchmarks.sand3d_bench.mode import cases as orbit_cases
-        yield from orbit_cases(cache, selected, limit)
+        yield from orbit_cases(cache, selected, limit, hub=hub)
     elif benchmark == "3dcodebench":
         from .benchmarks.code3d import dataset
 
@@ -133,8 +133,9 @@ def run(args):
     rows = []
     targets = {}
     cad_jobs = []
+    # Without --cache, Sand3D-Bench reads the released inputs from the Hub into the output directory.
     population = cases(args.benchmark, args.modality, cache, args.items, args.limit,
-                       families=args.families, with_images=args.action == "run")
+                       families=args.families, with_images=args.action == "run", hub=args.cache is None)
     for batch in batched(population, 16):
         if args.verify_targets:
             from .benchmarks.code3d.dataset import verify_target
@@ -264,12 +265,12 @@ def main():
     comparison.add_argument("--reference", type=Path, required=True)
     published = actions.add_parser("results", help="recompute a published table from the results dataset")
     published.add_argument("benchmark", choices=("3dcodebench", "cadbench", "sand3d-bench"))
-    published.add_argument("--revision", default="v2", help="dataset tag on the Hub")
+    published.add_argument("--revision", help="dataset tag on the Hub (default: the one the README cites)")
     published.add_argument("--data", type=Path, help="local copy of the dataset instead of the Hub")
     args = parser.parse_args()
     if args.action == "results":
-        from .results import show
-        show(args.benchmark, args.revision, args.data)
+        from .results import REVISION, show
+        show(args.benchmark, args.revision or REVISION, args.data)
     elif args.action == "compare":
         from .stats import compare
         compare(args.runs, args.reference)

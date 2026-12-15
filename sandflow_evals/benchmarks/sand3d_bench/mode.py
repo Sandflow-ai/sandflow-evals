@@ -1,4 +1,4 @@
-"""Load the archived Sand3D-Bench orbit from a verified archive."""
+"""Load the Sand3D-Bench orbit from a verified input archive, the released dataset or a source rebuild."""
 import json
 import os
 
@@ -54,9 +54,17 @@ def orbit(cache, selected, limit, *, images_only=False, sample=None, additional_
                         row["label"], expected["header"])
 
 
-def cases(cache, selected, limit):
+def cases(cache, selected, limit, *, hub=False):
+    """Released inputs from the Hub when `hub`, else the archive or source rebuild in `cache`."""
     from .build import prepare
 
+    if hub:
+        from .hub import materialize
+
+        wanted = materialize(cache, selected, limit)
+        if wanted:
+            yield from orbit(cache, wanted, None)
+        return
     if (cache / "sample.json").exists():
         yield from orbit(cache, selected, limit)
         return

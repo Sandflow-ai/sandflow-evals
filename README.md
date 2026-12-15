@@ -16,8 +16,9 @@ Sand3D-Bench.
   <a href="https://sandflow.ai/dust/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/sandflow-symbol-white.svg"><img src="docs/assets/sandflow-symbol-black.svg" alt="" height="16" align="absmiddle"></picture>&nbsp;Website</a> ·
   <a href="https://huggingface.co/collections/Sandflow/dust-6b1bbe646519381be3a9e4d9"><img src="docs/assets/hf-logo.svg" alt="" height="16" align="absmiddle">&nbsp;Models</a> ·
   <a href="https://huggingface.co/collections/Sandflow/sand3d-datasets-6aec268fbdcd3bc174236168"><img src="docs/assets/hf-logo.svg" alt="" height="16" align="absmiddle">&nbsp;Datasets</a> ·
+  <a href="https://huggingface.co/datasets/Sandflow/sand3d-bench"><img src="docs/assets/hf-logo.svg" alt="" height="16" align="absmiddle">&nbsp;Benchmark</a> ·
   <a href="https://huggingface.co/datasets/Sandflow/sandflow-evals-results"><img src="docs/assets/hf-logo.svg" alt="" height="16" align="absmiddle">&nbsp;Results</a> ·
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/lucide-file-text-white.svg"><img src="docs/assets/lucide-file-text.svg" alt="" height="16" align="absmiddle"></picture>&nbsp;Paper (arXiv, coming soon)
+  <a href="https://arxiv.org/abs/2612.20963"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/lucide-file-text-white.svg"><img src="docs/assets/lucide-file-text.svg" alt="" height="16" align="absmiddle"></picture>&nbsp;Paper</a>
 </p>
 
 <p align="center">
@@ -123,50 +124,15 @@ cadrille and CADEvolve are left out: they depend heavily on their input format a
 600 assets drawn with seed 0 from the validation splits of `Sandflow/sand3d-nature` (300 organic, `740f8e5`), `Sandflow/sand3d-objaverse` (280, `92dd585`) and `Sandflow/sand3d-simready` (20, `ba1baf9`), the sources of our training data: in-distribution for our models. DINOv3 compares clay renders view by view.
 <!-- results:end -->
 
-F-Score@2%: F-score at 2 % of the longest bounding-box edge, after per-mesh normalisation and
-rigid ICP; failures score 0. Formerly called rigid F1; details in [the protocol](docs/PROTOCOL.md).
-Hosts: DeepSeek-V4.1-Flash at DeepInfra (fp8), Qwen models through OpenRouter, CodingDINO on our
-A100s (single-turn). Greedy vLLM outputs vary with batch composition: averages are stable, single
-programs are not. The public runner covers 3DCodeBench, CADBench and Sand3D-Bench.
+F-Score@2%: F-score at 2 % of the longest bounding-box edge, after per-mesh normalisation and rigid ICP;
+failures score 0. Hosts, prompts and statistics: [the protocol](docs/PROTOCOL.md).
 
 ### Results data
 
 Every cell above is an aggregate of
-[`Sandflow/sandflow-evals-results`](https://huggingface.co/datasets/Sandflow/sandflow-evals-results), tag `v2`:
+[`Sandflow/sandflow-evals-results`](https://huggingface.co/datasets/Sandflow/sandflow-evals-results), tag `v3`:
 one row per task and per system, with the generated program, its execution and its scores. Recompute a
 table from it with `sandflow-evals results 3dcodebench` (or `cadbench`, `sand3d-bench`).
-
-### Target size
-
-The prompt header accepts an optional target size in millimetres, `bbox` or `largest_dimension`
-(see the [model card](https://huggingface.co/Sandflow/dust-research-v1-2b#target-size)). The model
-follows the overall size closely, and most outputs land within 10 % of the box on every axis. A box
-whose proportions differ from the images is followed only partly. Measure the exported mesh when
-dimensions must be exact.
-
-## Benchmark inputs
-
-**3DCodeBench, text**: the official description.
-
-> A 3D model of an upholstered armchair rendered from an elevated three-quarter perspective,
-> featuring a boxy frame with two raised armrests, a cushioned seat, a slightly reclined
-> backrest, and a separate matching footrest or ottoman extending from the front.
-
-**3DCodeBench, four official views** (`official`):
-
-![Four official views of the 3DCodeBench armchair](docs/assets/input-3dcodebench-official.png)
-
-**3DCodeBench, fixed Cycles orbit** (`orbit`):
-
-![Four Cycles orbit views of the 3DCodeBench armchair](docs/assets/input-3dcodebench-orbit.png)
-
-**CADBench, one grey view** (`singleview`) and **2 × 2 grid** (`multiview`):
-
-![CADBench grey view of a threaded clevis rod](docs/assets/input-cadbench-singleview.png)
-![CADBench 2 x 2 grid of the same part](docs/assets/input-cadbench-grid.png)
-
-Images from [3DCodeBench](https://huggingface.co/datasets/YipengGao/3DCodeBench) (MIT) and
-[CADBench](https://huggingface.co/datasets/DeCoDELab/CADBench).
 
 ## Run
 
@@ -183,12 +149,12 @@ One environment for the harness, one per executor:
 ```sh
 uv venv --seed --python 3.12 .venv
 . .venv/bin/activate
-python -m pip install -e '.[hf]'
-python -m pip install -e '.[cad]'
+python -m pip install -e '.[hf,cad,encoders]'
 hf auth login
 
 uv venv --seed --python 3.11 .venv-blender
-.venv-blender/bin/python -m pip install 'bpy==5.0.1' scipy scikit-image trimesh shapely dracopy pillow
+.venv-blender/bin/python -m pip install 'bpy==5.0.1' 'numpy==1.26.4' 'trimesh==5.2.2' scipy scikit-image \
+  shapely dracopy pillow
 export BLENDER_PYTHON="$PWD/.venv-blender/bin/python"
 
 uv venv --seed --python 3.13 .venv-sand3d
@@ -197,89 +163,19 @@ uv venv --seed --python 3.13 .venv-sand3d
 export SAND3D_PYTHON="$PWD/.venv-sand3d/bin/python"
 ```
 
-- `.[hf]` runs dust-research-v1 (vLLM 0.26.0); `.[open]` runs chat models (vLLM 0.29.0), in a separate
-  environment. For non-interactive runs, set `HF_TOKEN` and run `hf auth whoami` in place of
-  `hf auth login`. Downloading released weights requires read access to the model repository.
-- `.[api]` with the provider's key for `api:MODEL`; `OPENROUTER_API_KEY` for `openrouter:` (routes in
-  `sandflow_evals/data/openrouter-routes.json`).
-
-For 3DCodeBench orbit inputs:
-
-```sh
-uv venv --seed --python 3.11 .venv-cycles
-.venv-cycles/bin/python -m pip install 'bpy==4.5.3' pillow
-export CYCLES_PYTHON="$PWD/.venv-cycles/bin/python"
-```
-
-One system and modality per output directory. Defaults: 210 categories, 1,500 parts, 600 assets;
-`--limit N` for a smoke run. Other sizes: `hf:Sandflow/dust-research-v1-4b`, `-9b`.
+Then one system and benchmark per output directory (`--limit N` for a smoke run; `-4b` and `-9b` for the
+other sizes):
 
 ```sh
 sandflow-evals run 3dcodebench official --model hf:Sandflow/dust-research-v1-2b --historical-cohorts --output dust-code
 sandflow-evals run cadbench singleview --model hf:Sandflow/dust-research-v1-2b --workers 58 --output dust-cad
-sandflow-evals run 3dcodebench official --model vllm-chat:Skywalker0410/CodingDINO \
-  --revision 58c4a638993b90bf7bcf1369577dea30aebb3926 --system CodingDINO --chamfer item --output dino
-sandflow-evals run 3dcodebench official --model openrouter:openai/gpt-6.2-sol \
-  --system 'GPT-6.2 Sol' --chamfer item --output sol
-```
-
-Sand3D-Bench needs `.[encoders]`, a token with access to DINOv3, and `bpy==5.0.1`, `numpy==1.26.4`,
-`trimesh==5.2.2` in the Blender environment. `SAND3D_BENCH_DEVICE=cpu` renders inputs on CPU (keep one
-input cache per device); `--render-workers N` sets parallel clay renders.
-
-```sh
-python -m pip install -e '.[encoders]'
-"$BLENDER_PYTHON" -m pip install 'numpy==1.26.4' 'trimesh==5.2.2'
-python -m sandflow_evals.benchmarks.sand3d_bench.build --cache val-inputs --limit 1
-sandflow-evals run sand3d-bench orbit --cache val-inputs --model hf:Sandflow/dust-research-v1-2b --output dust-val
-sandflow-evals run sand3d-bench orbit --cache val-inputs --model openrouter:anthropic/claude-opus-5.5 --system 'Claude Opus 5.5' --output opus-val
-sandflow-evals report dust-val --by label
-sandflow-evals compare dust-val --reference opus-val
-```
-
-`--snapshot DIR` runs a local copy of the weights (e.g. quantized) under the same `--model hf:...`;
-`run.json` records its weight fingerprint.
-
-```sh
-sandflow-evals run 3dcodebench official --model hf:Sandflow/dust-research-v1-2b \
-  --snapshot ./local-weights --output local-code
-```
-
-Rescore the authors' published programs:
-
-```sh
-sandflow-evals rescore 3dcodebench official --model gpt-5.5 --system GPT-5.5 --output gpt-reference
-git clone https://github.com/anniedoris/CADBench.git cad-upstream
-git -C cad-upstream checkout 99e41a2eeb351f04611e83980f9f23cb0ca216c7
-sandflow-evals rescore cadbench singleview --checkout cad-upstream --model claude4.7 --system 'Claude Opus 4.7' --workers 58 --output cad-reference
+sandflow-evals run sand3d-bench orbit --model hf:Sandflow/dust-research-v1-2b --output dust-bench
 sandflow-evals report dust-code --by label
-sandflow-evals compare dust-code sol dino --reference gpt-reference
 ```
 
-Published IDs: `gpt-5.5`, `claude-opus-4-7`, `gemini-3.1-pro-preview` (3DCodeBench); `claude4.7`,
-`gemini3.1`, `gpt5.4`, `cadcoder` (CADBench). `score` reuses saved executions; on CADBench,
-`--execution official` uses the original evaluator and `--families ... benchF` adds Fusion 360.
-
-### Hardware
-
-- 2B and 4B fit on one 24 GB GPU; 9B ran on one 40 or 80 GB GPU.
-- CADBench VSR depends on CPU speed: scoring used 58 workers on 60 vCPUs. Fewer cores can move parts
-  across the 30 s threshold.
-- Allow 120 to 160 GB of disk per generation job.
-
-## Known gaps
-
-- Sand3D-Bench inputs rendered on CPU or another GPU differ slightly from the released T4 inputs (at
-  most 0.0033 mean RGB difference per view), which can change the generated programs. Scoring is
-  unchanged: clay renders run on CPU.
-- `--verify-targets` checks 71 of the 210 3DCodeBench targets byte for byte; the 139 Blender exports
-  can differ in bytes.
-
-## Encoder metrics
-
-For the original 3DCodeBench Uni3D and embedding metrics, install `.[encoders]`, set `UNI3D_REPO` to a
-checkout of [Uni3D](https://github.com/baaivision/Uni3D) at `64e03c3c42c196e8cb5ed03857810af9fc9ac39c`,
-and add `--encoders` to `run` or `score`.
+Sand3D-Bench reads its inputs from [`Sandflow/sand3d-bench`](https://huggingface.co/datasets/Sandflow/sand3d-bench).
+Other models (OpenRouter, provider APIs, vLLM), rescoring the authors' outputs, comparisons, local weights
+and hardware: [usage](docs/USAGE.md).
 
 ## License
 
