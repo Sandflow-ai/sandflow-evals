@@ -13,7 +13,7 @@ from .render import TARGET, VIEWS
 from .sample import read_sample
 
 REPO = "Sandflow/sand3d-bench"
-REVISION = "d9464d466a657dcda854e4bc62f031a5361108d9"  # tag v7 (rows byte for byte those of v1)
+REVISION = "76d1c97d538b2dd71578c91c437a34063cc09e26"  # tag v1
 VIEW_COLUMNS = tuple(f"view_{int(name[5:-4]):03d}" for name in VIEWS)
 SOURCE = {"source_dataset": "repo", "source_revision": "revision", "usda_path": "usda_path",
           "usda_sha256": "usda_sha256", "label": "label"}

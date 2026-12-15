@@ -130,7 +130,7 @@ failures score 0. Hosts, prompts and statistics: [the protocol](docs/PROTOCOL.md
 ### Results data
 
 Every cell above is an aggregate of
-[`Sandflow/sandflow-evals-results`](https://huggingface.co/datasets/Sandflow/sandflow-evals-results), tag `v3`:
+[`Sandflow/sandflow-evals-results`](https://huggingface.co/datasets/Sandflow/sandflow-evals-results), tag `v1`:
 one row per task and per system, with the generated program, its execution and its scores. Recompute a
 table from it with `sandflow-evals results 3dcodebench` (or `cadbench`, `sand3d-bench`).
 
