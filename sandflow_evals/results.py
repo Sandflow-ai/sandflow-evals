@@ -10,7 +10,7 @@ import pandas as pd
 from .report import observations, table_cells
 
 REPO = "Sandflow/sandflow-evals-results"
-REVISION = "v3"
+REVISION = "v1"
 CONFIGS = {"3dcodebench": "3dcodebench-official", "cadbench": "cadbench-singleview", "sand3d-bench": "sand3d-bench-orbit"}
 COLUMNS = {
     "3dcodebench": (("exec", "f1_yaw4", "official_chamfer"),
